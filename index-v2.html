@@ -55,7 +55,7 @@ div.f{margin:0 0 16px}
 .lwarn{background:var(--coral);color:#fff;border-radius:12px;padding:10px 12px;font-weight:700;margin:0 0 12px}.lwarn .mini{color:#fff;display:block;font-weight:600}
 .rno{display:inline-block;background:var(--lake);color:#fff;border-radius:6px;padding:0 7px;font-size:14px;margin-right:2px;font-variant-numeric:tabular-nums}.rno.w{background:#fff;color:var(--lake)}
 .drtbtn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}.drtbtn .btn{display:flex;align-items:center;justify-content:center;text-decoration:none;margin:0;min-height:48px;font-size:15px}
-.card p.note{font-size:13px}.card.drt{border-color:var(--lake)}
+.card p.note{font-size:13px}.card.book{border-color:var(--coral)}.card.drt{border-color:var(--lake)}
 .sunl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15px;color:var(--mute);margin:-6px 0 14px}.sunl b{color:var(--ink);font-variant-numeric:tabular-nums;margin-right:8px}
 .sr,.ss{display:inline-block;width:18px;height:9px;border-radius:18px 18px 0 0;background:#ff9a3c;border-bottom:2px solid var(--mute)}.ss{background:#e8553b}
 .b-sun{background:light-dark(#fff1e0,#3a2614);color:light-dark(#b4501a,#ffb27a)}
@@ -416,8 +416,8 @@ const illoDur=`<svg viewBox="0 0 96 80" aria-hidden="true"><path d="M0 60L22 34L
 function openTrip(t,di){setRegion(t.region||'cc');
  if(t.multi){if(di==null){di=t.days.findIndex(d=>d.date===today);if(di<0)di=0}const d=t.days[di],o=originByName(d.origin),e=originByName(d.endOrigin);
   const r=sim(d.seq,{t:tm(d.start),loc:'hub',deadline:tm(d.end),mult:d.mult,start:true,origin:o,endOrigin:e});
-  startTrip(d.seq,r?r.steps:[],{date:d.date,deadline:tm(d.end),mult:d.mult,tags:t.tags,title:t.title,origin:o,endOrigin:e});S.trip.saved=t;S.trip.autoEnd=!!d.autoEnd;S.trip.day=di;return}
- startTrip(t.seq,loadSaved(t),{date:t.date,deadline:tm(t.deadline),mult:t.mult,tags:t.tags,title:t.title,origin:originByName(t.origin)})}
+  startTrip(d.seq,r?r.steps:[],{date:d.date,deadline:tm(d.end),mult:d.mult,tags:t.tags,title:t.title,origin:o,endOrigin:e});S.trip.saved=t;S.trip.mode=t.mode;S.trip.autoEnd=!!d.autoEnd;S.trip.day=di;return}
+ startTrip(t.seq,loadSaved(t),{date:t.date,deadline:tm(t.deadline),mult:t.mult,tags:t.tags,title:t.title,origin:originByName(t.origin)});S.trip.mode=t.mode;S.trip.saved=t}
 function loadSaved(t){setRegion(t.region||'cc');const r=sim(t.seq,{t:tm(t.start),loc:'hub',deadline:tm(t.deadline),mult:t.mult,start:true,origin:originByName(t.origin)});return r?r.steps:[]}
 const originList=()=>{const r=searchOrigins(S.fromQ);return r.length?r.map(o=>`<button type="button" class="opt${o.name===S.form.origin.name?' on':''}" data-act="pickOrigin" data-n="${esc(o.name)}" role="option"><b>${esc(o.name)}</b><small>${o.kind}${o.min?` · 환승 지점(${HUB.name})까지 ${o.min}분`:' · 버스 환승 지점'}</small></button>`).join(''):`<p class="hint" style="padding:10px 12px">'${esc(S.fromQ)}'에 맞는 곳이 없어요. 가까운 역이나 동네 이름으로 찾아보세요.</p>`};
 const originPicker=label=>`<div class="f"><span class="fl">${label}</span><button type="button" class="btn ghost locbtn" data-act="locFind"><span class="pin"></span>${S.loc.mode==='asking'&&S.loc.pendingQuick?'내 위치를 확인하는 중…':'내 위치로 출발지 찾기'}</button>${S.locMsg?`<p class="hint locmsg">${esc(S.locMsg)}</p>`:''}<div class="picked"><b>${esc(S.form.origin.name)}</b><small>${S.form.origin.kind}${S.form.origin.min?` · ${HUB.name}까지 ${S.form.origin.min}분`:''}</small></div>
@@ -484,7 +484,7 @@ function pre3multi(){const d=S.multi[S.tab],p=d.plan;S.viewDate=d.date;
   ${routeMap(p.steps)}
   ${tl(p.steps,null,d.autoEnd?null:d.end)}
   ${S.exclude.length?`<p class="hint">뺀 장소: ${S.exclude.map(i=>byId(i).name).join(', ')} · <button class="mini" data-act="unexclude">되돌리기</button></p>`:''}
-  <button class="btn" data-act="confirm">이 일정으로 확정</button><button class="btn ghost" data-act="go" data-to="pre2">키워드 바꾸기</button>`;S.viewDate=null;return html}
+  ${bookCard(S.form.mode)}<button class="btn" data-act="confirm">이 일정으로 확정</button><button class="btn ghost" data-act="go" data-to="pre2">키워드 바꾸기</button>`;S.viewDate=null;return html}
 const regionSeg=()=>`<div class="seg" role="radiogroup" aria-label="여행 지역">${Object.values(REG).map(r=>`<button role="radio" aria-checked="${r.id===REGION.id}" class="${r.id===REGION.id?'on':''}" data-act="region" data-r="${r.id}">${r.name}</button>`).join('')}</div>`;
 const screens={
  home(){const td=saved.find(t=>t.date===today||(t.days&&t.days.some(d=>d.date===today)));
@@ -523,9 +523,9 @@ const screens={
   ${routeMap(p.steps)}
   ${tl(p.steps,null,dl)}
   ${S.exclude.length?`<p class="hint">뺀 장소: ${S.exclude.map(i=>byId(i).name).join(', ')} · <button class="mini" data-act="unexclude">되돌리기</button></p>`:''}
-  <button class="btn" data-act="confirm">이 일정으로 확정</button><button class="btn ghost" data-act="go" data-to="pre2">키워드 바꾸기</button>`},
+  ${bookCard(S.form.mode)}<button class="btn" data-act="confirm">이 일정으로 확정</button><button class="btn ghost" data-act="go" data-to="pre2">키워드 바꾸기</button>`},
  pre4(){const t=saved[0];return`<div class="check">✓</div><h1>일정을 저장했어요</h1><p class="lead">${esc(t.title)} · ${t.date} ${esc(t.origin)} ${t.start} 출발<br>여행 전날 버스 운행에 바뀐 점이 있으면 알려 드릴게요. 여행 날에는 '여행 중' 화면이 먼저 열려요.${t.multi?' 여행 중 화면 위에서 날짜(1일차, 2일차)를 바꿔 볼 수 있어요.':''}</p>
-  <button class="btn coral" data-act="openSaved" data-i="0">지금 여행 중 화면 미리 보기</button><button class="btn ghost" data-act="go" data-to="home">처음으로</button>`},
+  ${bookCard(t.mode,t.region)}<button class="btn coral" data-act="openSaved" data-i="0">지금 여행 중 화면 미리 보기</button><button class="btn ghost" data-act="go" data-to="home">처음으로</button>`},
  quick(){return`${regionSeg()}<h1>지금 어디에 계세요?</h1><p class="lead">지금 있는 곳에서 출발해 귀가 시각까지 이곳으로 돌아오는 일정을 바로 짜 드려요.</p>
   ${originPicker('지금 있는 곳')}
   <div class="row2"><label class="f">지금 시각(시연)<input type="time" data-f="qnow" value="${S.form.qnow||'11:00'}" step="600"></label><label class="f">귀가 기준 시각<input type="time" data-f="deadline" value="${S.form.deadline}" step="600"></label></div>
@@ -543,7 +543,7 @@ const screens={
   <div class="demo">시연용 시계 <b>${hm(now)}</b><button data-act="clock" data-d="-10">−10분</button><button data-act="clock" data-d="10">+10분</button><button data-act="clock" data-d="30">+30분</button><button data-act="nextStep">다음 단계로</button><button class="x" data-act="cancelBus">결행 발생</button>${S.loc.mode==='demo'?`<button data-act="locFar">${S.loc.far?'정류장 쪽으로 돌아오기':'정류장에서 800m 멀어지기'}</button>`:''}</div>
   ${routeMap(st,{now,me:(locNow()||{}).ll})}
   ${tl(st,now,T.autoEnd?null:dl)}
-  <button class="btn ghost" data-act="liveGo">이 근처 실시간 버스 도착 보기</button>
+  ${bookCard(T.mode||S.form.mode)}<button class="btn ghost" data-act="liveGo">이 근처 실시간 버스 도착 보기</button>
   <p class="foot">정식 버전에서는 휴대폰 시계와 실시간 버스 도착 정보로 자동 갱신됩니다.</p>`}};
 /* ===== 실시간 버스 (국토교통부 TAGO 오픈API) =====
    공공데이터포털 마이페이지의 '일반 인증키'를 아래 '' 안에 붙여 넣으세요.
@@ -704,6 +704,11 @@ function tripSay(text){const T=S.trip;acts=[];const it=intentOf(text);
   openSheet(`${a.stay.p.name}에 더 머물기`,a.stay.p.remote?'다음 배차 버스로 미뤄요.':'30분 더 머물러요.',[replanCard('이렇게 바뀌어요',[],r,'더 머물기')]);return}
  if(it.k==='place'){const p=byId(it.id);if(visited.includes(p.id)){openSheet(p.name,'이미 일정에 있는 곳이에요.',[]);return}
   const r=tryInsert(a,seq,p.id);openSheet(`${p.name} 가기`,'귀가 시간을 지키면서 넣을 수 있는지 계산했어요.',[r?replanCard('일정에 넣으면',[],r,'일정에 넣기'):card('넣기 어려워요',['남은 버스 시간으로는 귀가 시간 전에 다녀올 수 없어요'],null)]);return}}
+const BOOK={rail:['코레일 기차 예매','https://www.letskorail.com/'],exp:['고속버스 예매','https://www.kobus.co.kr/'],inter:['시외버스 예매','https://txbus.t-money.co.kr/']};
+function bookCard(mode,reg){mode=mode||'기차';const rg=REG[reg]||REGION,train=rg.id==='gn'?'KTX 강릉선':'ITX-청춘·경춘선';
+ const ks=mode==='기차'?['rail']:mode==='시외·고속버스'?['exp','inter']:['rail','exp','inter'];
+ const desc=mode==='기차'?`${rg.name} 오가는 ${train} 표를 미리 예매해 두세요.`:mode==='시외·고속버스'?`${rg.name} 터미널을 오가는 버스표를 미리 예매해 두세요.`:'기차나 버스로 돌아갈 표를 미리 확인해 두세요.';
+ return`<div class="card book"><b>🎫 예매하기</b><p>${desc} 주말·연휴에는 표가 빨리 매진돼요.</p><div class="drtbtn"${ks.length===1?' style="grid-template-columns:1fr"':''}>${ks.map((k,i)=>`<a class="btn${i?' ghost':''}" href="${BOOK[k][1]}" target="_blank" rel="noopener">${BOOK[k][0]}</a>`).join('')}</div><p class="note">예매 사이트가 새 창으로 열려요. 일정의 ${rg.hub.name} 도착 시각 뒤 차편으로 고르세요.</p></div>`}
 function drtCard(now){
  if(REGION.id==='gn'){const open=now>=480&&now<1080;
   return`<div class="card drt"><b>강릉 시티콜버스 부르기</b><p>버스를 기다리기 어려우면 부르면 오는 수요응답형 버스(DRT)를 이용해요. 셔클(Shucle) 앱이나 콜센터로 호출해요.</p>
@@ -749,10 +754,10 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
   case'drop':S.exclude.push(el.dataset.id);build();break;
   case'unexclude':S.exclude=[];build();break;
   case'confirm':{if(S.multi){const all=S.multi.flatMap(d=>d.plan.seq).map(i=>byId(i).name);
-    saved.unshift({multi:true,title:DUR[S.multi.length-1]+' · '+all.slice(0,2).join(' · ')+(all.length>2?` 외 ${all.length-2}곳`:''),region:REGION.id,date:S.form.date,origin:S.form.origin.name,start:S.form.start,deadline:S.form.deadline,mult:S.multi[0].plan.mult,tags:S.allTags,seq:S.multi.flatMap(d=>d.plan.seq),
+    saved.unshift({multi:true,title:DUR[S.multi.length-1]+' · '+all.slice(0,2).join(' · ')+(all.length>2?` 외 ${all.length-2}곳`:''),region:REGION.id,mode:S.form.mode,date:S.form.date,origin:S.form.origin.name,start:S.form.start,deadline:S.form.deadline,mult:S.multi[0].plan.mult,tags:S.allTags,seq:S.multi.flatMap(d=>d.plan.seq),
      days:S.multi.map(d=>({autoEnd:d.autoEnd,date:d.date,start:hm(d.start),end:hm(d.end),origin:d.origin.name,endOrigin:d.endOrigin.name,seq:d.plan.seq,mult:d.plan.mult}))});persist();S.screen='pre4';break}
    const p=S.plans[S.tab],names=p.seq.map(i=>byId(i).name);
-   saved.unshift({title:names.slice(0,2).join(' · ')+(names.length>2?` 외 ${names.length-2}곳`:''),region:REGION.id,date:S.form.date,origin:S.form.origin.name,start:S.form.start,deadline:S.form.deadline,mult:p.mult,seq:p.seq,tags:S.allTags});persist();S.screen='pre4';break}
+   saved.unshift({title:names.slice(0,2).join(' · ')+(names.length>2?` 외 ${names.length-2}곳`:''),region:REGION.id,mode:S.form.mode,date:S.form.date,origin:S.form.origin.name,start:S.form.start,deadline:S.form.deadline,mult:p.mult,seq:p.seq,tags:S.allTags});persist();S.screen='pre4';break}
   case'openSaved':openTrip(saved[+el.dataset.i]);break;
   case'tripDay':openTrip(S.trip.saved,+el.dataset.i);break;
   case'delSaved':saved.splice(+el.dataset.i,1);persist();break;
