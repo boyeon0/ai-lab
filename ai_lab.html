@@ -79,7 +79,7 @@ div.f{margin:0 0 16px}
 .spimg{display:block;width:100%;height:150px;object-fit:cover;border-radius:12px;margin:0 0 10px;background:var(--lake2)}
 .optg{margin:8px 12px 2px;font-size:12.5px;color:var(--mute);font-weight:700}
 .extpick{margin:10px 0 4px}.extpick summary{cursor:pointer;font-weight:600;color:var(--lake);padding:8px 0}.extpick .chips{margin:6px 0}
-.bookc{margin:10px 0 4px;padding:12px;border:1.5px solid var(--lake);border-radius:14px;background:var(--paper);color:var(--ink);font-size:14.5px}.bookc>b{display:block;font-size:15.5px;margin-bottom:6px}
+.bookjump{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;margin:6px 0 12px;padding:10px 14px;border:0;border-radius:14px;background:var(--coral);color:#fff;font-weight:700;font-size:16px;cursor:pointer;text-align:left}.bookc{margin:10px 0 4px;padding:12px;border:1.5px solid var(--lake);border-radius:14px;background:var(--paper);color:var(--ink);font-size:14.5px}.bookc>b{display:block;font-size:15.5px;margin-bottom:6px}
 .bookc dl{display:grid;grid-template-columns:3.2em 1fr;gap:3px 8px;margin:0 0 10px}.bookc dt{color:var(--mute)}.bookc dd{margin:0;font-weight:600}.bookbtn{display:flex;flex-wrap:wrap;gap:8px}.bookbtn .btn{flex:1 1 140px;margin:0;text-align:center;text-decoration:none;min-height:44px;display:flex;align-items:center;justify-content:center}
 .board{border:2px solid var(--coral);border-radius:18px;padding:14px;margin:0 0 14px}.board b{font-size:18px}.board p{margin:4px 0 8px;color:var(--mute);font-size:15px}.board .btn{margin-top:0}
 .trh2{font-size:19px;margin:20px 0 10px}.trh2 small{display:block;font-size:13px;color:var(--mute);font-weight:400;margin-top:2px}
@@ -465,6 +465,8 @@ const stays=st=>st.filter(s=>s.k==='stay');
 const grade=g=>g==null?['b-bad','오늘 마지막 버스']:g<=45?['b-ok','놓쳐도 '+g+'분 뒤 다음 버스']:g<=90?['b-warn','놓치면 '+g+'분 대기']:['b-bad','놓치면 '+g+'분 대기 · 꼭 타세요'];
 const BOOK={train:['코레일에서 예매하기','https://www.letskorail.com/','코레일톡 앱에서도 예매할 수 있어요.'],kobus:['고속버스 예매하기','https://www.kobus.co.kr/','고속버스 티머니 앱에서도 예매할 수 있어요.'],txbus:['시외버스 예매하기','https://txbus.t-money.co.kr/','티머니GO 앱에서도 예매할 수 있어요. 일부 터미널은 버스타고(busterminal.or.kr)에서 예매해요.']};
 const DOW='일월화수목금토';
+function bookJump(steps){const n=steps.filter(s=>s.bk).length;if(!n)return'';
+ return`<button type="button" class="bookjump" data-act="bookJump">🎫 ${esc(HUB.name)}까지 오가는 기차·버스 예매하기 <span>↓</span></button>`}
 function bookCard(s){const b=s.bk;if(!b)return'';const v=b.short||b.via||'',kind=/KTX|ITX/.test(v)?'train':/전철/.test(v)?'metro':/고속버스/.test(v)?'kobus':/시외버스/.test(v)?'txbus':'any';
  const tn=n=>!n?'가까운 역·터미널':n==='서울역'?'서울':n==='인천'?'용산':n==='서울 고속버스터미널'?'서울경부(고속버스터미널)':n.replace(/^서울 /,'').replace(/(역|터미널)$/,'');
  const here=REGION.dyn?REGION.name:REGION.id==='gn'?'강릉':'춘천',from=b.dir==='out'?tn(b.stn):here,to=b.dir==='out'?here:tn(b.stn),acc=b.acc||0;
@@ -545,7 +547,7 @@ function kSearch(q){q=(q||'').trim();if(KRES[q]&&KRES[q].err&&Date.now()-KRES[q]
    else if(status===kakao.maps.services.Status.ZERO_RESULT){fb()}else{KERR=Date.now();fb()}},{size:6})}catch(e){KERR=Date.now();fb()}},450)}
 function originFromLL(ll,name,addr){const d=distM(ll,HUB.ll);
  if(d<15000)return{name,ll,kind:addr?'직접 고른 곳 · '+addr.split(' ').slice(0,3).join(' '):'직접 고른 곳',min:Math.max(5,Math.round(d/300/5)*5),me:ll,pname:name,al:[]};
- const o=extFromMe(ll);o.name=name;o.ext.from=name;o.pname=name;o.kind='직접 고른 곳에서';return o}
+ const o=extFromMe(ll);o.name=name;o.ext.from=name;o.ext.stn=o.ext.stn||name;o.pname=name;o.kind='직접 고른 곳에서';return o}
 function kResHTML(){const q=(S.fromQ||'').trim();if(q.length<2)return'';const r=KRES[q];
  if(!r||r.busy)return'<p class="hint" style="padding:6px 12px">주소·장소 찾는 중…</p>';
  return r.list.length?`<p class="optg">주소·장소 검색${KERR||!(window.kakao&&kakao.maps&&kakao.maps.services)?' (OpenStreetMap)':' (카카오)'}</p>`+r.list.map((x,i)=>`<button type="button" class="opt" data-act="pickPlace" data-q="${esc(q)}" data-i="${i}" role="option"><b>${esc(x.name)}</b><small>${esc(x.addr)}${distM(x.ll,HUB.ll)>15000?` · ${esc(REGION.name)}까지 기차·버스로 이동`:''}</small></button>`).join(''):`<p class="hint" style="padding:6px 12px">${r.err?'주소 검색에 연결하지 못했어요. <button class="mini" data-act="fromRetry">다시 검색</button>':'검색된 주소·장소가 없어요. 동 이름이나 역 이름으로 찾아보세요.'}</p>`}
@@ -799,7 +801,7 @@ function pre3multi(){const d=S.multi[S.tab],p=d.plan;S.viewDate=d.date;
  const html=`<h1>${DUR[S.multi.length-1]} 일정이에요</h1>
   <div class="tabs" role="tablist">${S.multi.map((x,i)=>`<button role="tab" class="${i===S.tab?'on':''}" data-act="tab" data-i="${i}" aria-selected="${i===S.tab}">${i+1}일차 · ${md(x.date)}</button>`).join('')}</div>
   ${sunLine()}${sunAlert(p,d.end,d.i===d.n-1?'deadline':'night',d)}
-  <div class="sum"><span><b>${p.seq.length}곳</b></span><span>정류장 대기 <b>${p.wait}분</b></span><span>${esc(d.endOrigin.name)} 도착 <b>${hm(p.end)}</b></span></div>
+  <div class="sum"><span><b>${p.seq.length}곳</b></span><span>정류장 대기 <b>${p.wait}분</b></span><span>${esc(d.endOrigin.name)} 도착 <b>${hm(p.end)}</b></span></div>${bookJump(p.steps)}
   <p class="why">${d.i===0?`${esc(d.origin.name)}에서 출발해 `:`${d.autoStart?'숙소에서 출발해 ':`숙소에서 ${hm(d.start)}에 출발해 `}`}${d.i===d.n-1?`${hm(d.end)}까지 ${esc(d.endOrigin.name)}(으)로 돌아오는 일정이에요.`:`${d.autoEnd?`숙소(${esc(d.endOrigin.name)})로 들어가는 일정이에요.`:`${hm(d.end)}까지 숙소(${esc(d.endOrigin.name)})로 들어가는 일정이에요.`}`} 앞날에 간 곳은 겹치지 않게 뺐어요.${d.autoStart?` 숙소 출발은 미정이라 버스 시간에 맞춰 출발 시각(<b>${hm(d.start)}</b>)을 정했어요.`:''}${d.autoEnd?` 숙소 도착은 미정이라 일정이 끝나는 시각(<b>${hm(p.end)}</b>)에 맞췄어요. 늦어도 21:00 전에 들어가게 짰어요.`:''}</p>
   ${S.multiMiss&&S.multiMiss.length?`<p class="alert">${S.multiMiss.map(i=>byId(i).name).join(', ')}은(는) 일정 안에 넣지 못했어요. 시간을 늘리거나 다른 장소를 빼 보세요.</p>`:''}
   ${p.seq.length?'':'<p class="alert">이날은 시간 안에 다녀올 곳이 없어 숙소 이동만 넣었어요.</p>'}
@@ -918,7 +920,7 @@ const screens={
   return`<h1>버스 시간에 맞춘 일정이에요</h1>
   <div class="tabs" role="tablist">${S.plans.map((x,i)=>`<button role="tab" class="${i===S.tab?'on':''}" data-act="tab" data-i="${i}" aria-selected="${i===S.tab}">${['추천','다른 안 1','다른 안 2'][i]}</button>`).join('')}</div>
   ${sunLine()}${sunAlert(p)}
-  <div class="sum"><span><b>${p.seq.length}곳</b></span><span>정류장 대기 <b>${p.wait}분</b></span><span>${esc(S.form.origin.name)} 도착 <b>${hm(p.end)}</b></span></div>
+  <div class="sum"><span><b>${p.seq.length}곳</b></span><span>정류장 대기 <b>${p.wait}분</b></span><span>${esc(S.form.origin.name)} 도착 <b>${hm(p.end)}</b></span></div>${bookJump(p.steps)}
   <p class="why">${p.matched.length?`'${p.matched.join("', '")}' 키워드에 맞는 곳을 골랐고, `:''}${p.seq.length>1?'배차가 드문 곳을 먼저 넣어 고립되지 않게 순서를 맞췄어요.':'버스 시간에 맞춰 머무는 시간을 정했어요.'}${(()=>{const z=sunNow(),tg=S.allTags||[],x=[];if(tg.includes('일몰')){const st=p.steps.find(q=>sees(q,z.set));if(st)x.push(` 일몰(${hm(z.set)}) 때 ${st.p.name}에 있도록 맞췄어요.`)}if(tg.includes('일출')){const st=p.steps.find(q=>sees(q,z.rise));if(st)x.push(` 일출(${hm(z.rise)}) 때 ${st.p.name}에 있도록 맞췄어요.`)}return esc(x.join(''))})()}</p>
   ${(()=>{const tx=S.parsed||{},bits=[];if(tx.origin)bits.push(`출발지 ${tx.origin.name}`);if(tx.must&&tx.must.length)bits.push('가고 싶은 곳 '+tx.must.map(i=>byId(i).name).join(', '));if(tx.tags&&tx.tags.length)bits.push('키워드 '+tx.tags.join(', '));if(tx.start!=null)bits.push(hm(tx.start)+' 출발');if(tx.deadline!=null)bits.push(hm(tx.deadline)+' 귀가');
    const miss=(S.must||[]).filter(i=>!p.seq.includes(i)&&!(p.sunrise&&p.sunrise.id===i));
@@ -1118,6 +1120,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
   case'pickPlace':{const x=(KRES[el.dataset.q]||{list:[]}).list[+el.dataset.i];if(!x)break;const o=originFromLL(x.ll,x.name,x.addr);S.form.origin=o;S.fromQ='';S.fromOpen=false;S.exclude=[];
    if(o.ext){S.form.mode=o.ext.mode;if(tm(S.form.deadline)<tm('21:00'))S.form.deadline='21:00';if(S.screen!=='quick'&&tm(S.form.start)>tm('08:00'))S.form.start='08:00';S.locMsg=`${x.name}에서 출발 · ${REGION.name}까지 약 ${Math.floor(o.min/60)}시간${o.min%60?' '+o.min%60+'분':''} (${o.ext.via}, 예상)`}else S.locMsg=`${x.name}에서 출발 · ${HUB.name}까지 약 ${o.min}분`;break}
   case'fromRetry':{const l=document.getElementById('fromList');delete KRES[(S.fromQ||'').trim()];KERR=false;kSearch(S.fromQ);if(l)l.innerHTML=originList();return}
+  case'bookJump':{const b=document.querySelector('.bookc');if(b){b.scrollIntoView({behavior:'smooth',block:'center'});b.style.boxShadow='0 0 0 4px var(--coral2)';setTimeout(()=>{b.style.boxShadow=''},1600)}return}
   case'copyBook':{const tx=el.dataset.txt;const done=()=>{el.textContent='복사했어요 ✓';setTimeout(()=>{el.textContent='예매 정보 복사'},1800)};
    try{navigator.clipboard.writeText(tx).then(done,()=>{prompt('아래 내용을 복사하세요',tx)})}catch(x){done()}return}
   case'pickOrigin':S.locMsg='';S.form.origin=originByName(el.dataset.n);if(S.form.origin.ext){S.form.mode=S.form.origin.ext.mode;if(tm(S.form.deadline)<tm('21:00'))S.form.deadline='21:00';if(tm(S.form.start)>tm('09:00'))S.form.start='08:00'}S.fromQ='';S.fromOpen=false;S.exclude=[];break;
